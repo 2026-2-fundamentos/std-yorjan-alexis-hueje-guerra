@@ -1,12 +1,24 @@
+from pathlib import Path
+
+import pandas as pd
+
+
+ACTIVITY_DIR = Path(__file__).resolve().parents[1]
+DATA_DIR = ACTIVITY_DIR / "data"
+
+
+def cargar_tbl0():
+    return pd.read_csv(DATA_DIR / "tbl0.tsv", sep="\t")
+
+
+def cargar_tbl1():
+    return pd.read_csv(DATA_DIR / "tbl1.tsv", sep="\t")
+
+
+def cargar_tbl2():
+    return pd.read_csv(DATA_DIR / "tbl2.tsv", sep="\t")
+
+
 def pregunta_06():
-    """
-    Usando `data/tbl1.tsv`, obtenga los valores distintos de la columna `c4`,
-    conviértalos a mayúsculas y retórnelos como una lista ordenada
-    alfabéticamente.
-
-    Ejemplo del formato de la respuesta:
-
-        ["A", "B", "C", "D", "E", "F", "G"]
-    """
-
-    raise NotImplementedError
+    df = cargar_tbl1()
+    return sorted(df["c4"].str.upper().unique().tolist())

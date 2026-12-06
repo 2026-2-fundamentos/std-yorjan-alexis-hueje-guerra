@@ -1,11 +1,23 @@
+from pathlib import Path
+
+import pandas as pd
+
+
+ACTIVITY_DIR = Path(__file__).resolve().parents[1]
+DATA_DIR = ACTIVITY_DIR / "data"
+
+
+def cargar_tbl0():
+    return pd.read_csv(DATA_DIR / "tbl0.tsv", sep="\t")
+
+
+def cargar_tbl1():
+    return pd.read_csv(DATA_DIR / "tbl1.tsv", sep="\t")
+
+
+def cargar_tbl2():
+    return pd.read_csv(DATA_DIR / "tbl2.tsv", sep="\t")
+
+
 def pregunta_02():
-    """
-    ¿Cuántas columnas tiene la tabla `data/tbl0.tsv`? Retorne la cantidad
-    como un número entero.
-
-    Ejemplo del formato de la respuesta:
-
-        4
-    """
-
-    raise NotImplementedError
+    return len(cargar_tbl0().columns)

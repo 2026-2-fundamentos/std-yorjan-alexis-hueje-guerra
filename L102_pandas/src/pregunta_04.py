@@ -1,16 +1,23 @@
+from pathlib import Path
+
+import pandas as pd
+
+
+ACTIVITY_DIR = Path(__file__).resolve().parents[1]
+DATA_DIR = ACTIVITY_DIR / "data"
+
+
+def cargar_tbl0():
+    return pd.read_csv(DATA_DIR / "tbl0.tsv", sep="\t")
+
+
+def cargar_tbl1():
+    return pd.read_csv(DATA_DIR / "tbl1.tsv", sep="\t")
+
+
+def cargar_tbl2():
+    return pd.read_csv(DATA_DIR / "tbl2.tsv", sep="\t")
+
+
 def pregunta_04():
-    """
-    Usando `data/tbl0.tsv`, calcule el promedio de la columna `c2` para cada
-    categoría de la columna `c1`. Retorne una Serie de Pandas cuyo índice son
-    las categorías, en orden alfabético, y cuyos valores son los promedios.
-
-    Ejemplo del formato de la respuesta:
-
-        c1
-        A    4.6250
-        B    5.1429
-        C    5.4000
-        ...
-    """
-
-    raise NotImplementedError
+    return cargar_tbl0().groupby("c1")["c2"].mean().sort_index()
