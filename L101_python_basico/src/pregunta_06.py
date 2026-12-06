@@ -1,16 +1,29 @@
+import csv
+import gzip
+from collections import defaultdict
+from pathlib import Path
+
+
+DATA_FILE = Path(__file__).resolve().parents[1] / "data" / "data.csv.gz"
+
+
+def leer_datos():
+    with gzip.open(DATA_FILE, "rt", encoding="utf-8", newline="") as archivo:
+        return list(csv.reader(archivo, delimiter="\t"))
+
+
+def separar_metricas(texto):
+    metricas = []
+    for elemento in texto.split(","):
+        clave, valor = elemento.split(":")
+        metricas.append((clave, int(valor)))
+    return metricas
+
+
+
 def pregunta_06():
-    """
-    La quinta columna (`metrics`) contiene pares `clave:valor` separados por
-    comas. Para cada clave, encuentre el valor mínimo y el valor máximo que
-    aparecen en todo el archivo. Retorne una lista de tuplas
-    `(clave, mínimo, máximo)` ordenada alfabéticamente por la clave.
-
-    Observe que el orden es mínimo y luego máximo, al contrario de la
-    pregunta 5.
-
-    Ejemplo del formato de la respuesta:
-
-        [("aaa", 1, 9), ("bbb", 1, 9), ...]
-    """
-
-    raise NotImplementedError
+    valores = defaultdict(list)
+    for fila in leer_datos():
+        for clave, valor in separar_metricas(fila[4]):
+            valores[clave].append(valor)
+    return [(clave, min(lista), max(lista)) for clave, lista in sorted(valores.items())]

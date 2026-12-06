@@ -1,14 +1,30 @@
+import csv
+import gzip
+from collections import defaultdict
+from pathlib import Path
+
+
+DATA_FILE = Path(__file__).resolve().parents[1] / "data" / "data.csv.gz"
+
+
+def leer_datos():
+    with gzip.open(DATA_FILE, "rt", encoding="utf-8", newline="") as archivo:
+        return list(csv.reader(archivo, delimiter="\t"))
+
+
+def separar_metricas(texto):
+    metricas = []
+    for elemento in texto.split(","):
+        clave, valor = elemento.split(":")
+        metricas.append((clave, int(valor)))
+    return metricas
+
+
+
 def pregunta_10():
-    """
-    Para cada registro del archivo, en el mismo orden en que aparecen,
-    retorne una tupla con la letra de la primera columna (`letter`), la
-    cantidad de elementos de la cuarta columna (`codes`) y la cantidad de
-    pares de la quinta columna (`metrics`). El resultado es una lista con una
-    tupla por registro.
-
-    Ejemplo del formato de la respuesta:
-
-        [("E", 3, 5), ("A", 3, 4), ("B", 4, 4), ...]
-    """
-
-    raise NotImplementedError
+    resultado = []
+    for fila in leer_datos():
+        cantidad_codigos = len(fila[3].split(","))
+        cantidad_metricas = len(fila[4].split(","))
+        resultado.append((fila[0], cantidad_codigos, cantidad_metricas))
+    return resultado

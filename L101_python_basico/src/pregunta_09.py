@@ -1,12 +1,29 @@
+import csv
+import gzip
+from collections import defaultdict
+from pathlib import Path
+
+
+DATA_FILE = Path(__file__).resolve().parents[1] / "data" / "data.csv.gz"
+
+
+def leer_datos():
+    with gzip.open(DATA_FILE, "rt", encoding="utf-8", newline="") as archivo:
+        return list(csv.reader(archivo, delimiter="\t"))
+
+
+def separar_metricas(texto):
+    metricas = []
+    for elemento in texto.split(","):
+        clave, valor = elemento.split(":")
+        metricas.append((clave, int(valor)))
+    return metricas
+
+
+
 def pregunta_09():
-    """
-    Cuente cuántas veces aparece cada clave en la quinta columna (`metrics`)
-    de todo el archivo. Retorne un diccionario `{clave: cantidad}` con las
-    claves en orden alfabético.
-
-    Ejemplo del formato de la respuesta:
-
-        {"aaa": 13, "bbb": 16, "ccc": 23, ...}
-    """
-
-    raise NotImplementedError
+    cantidades = defaultdict(int)
+    for fila in leer_datos():
+        for clave, valor in separar_metricas(fila[4]):
+            cantidades[clave] += 1
+    return dict(sorted(cantidades.items()))
