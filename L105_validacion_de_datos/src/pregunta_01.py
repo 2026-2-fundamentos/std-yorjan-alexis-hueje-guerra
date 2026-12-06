@@ -1,51 +1,76 @@
+import json
+import re
+from pathlib import Path
+
+import pandas as pd
+
+
+ACTIVITY_DIR = Path(__file__).resolve().parents[1]
+INPUT_FILE = ACTIVITY_DIR / "data" / "ventas.csv.gz"
+OUTPUT_FILE = ACTIVITY_DIR / "submission" / "data_quality_report.json"
+COLUMNAS_REQUERIDAS = [
+    "supplier_id",
+    "supplier",
+    "country",
+    "city",
+    "purchase_date",
+    "amount",
+    "discount",
+    "weight",
+    "units",
+    "unit_price",
+    "contact_email",
+]
+
+
 def main():
-    """
-    Antes de limpiar o analizar un conjunto de datos, un analista debe
-    documentar qué problemas tiene. En este laboratorio usted no va a limpiar
-    `data/ventas.csv.gz`: va a construir un reporte de calidad que deje evidencia
-    de sus problemas, tal como están en el archivo.
+    df = pd.read_csv(INPUT_FILE, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+    df.columns = [
+        str(col).replace("\ufeff", "").strip().lower().replace(" ", "_")
+        for col in df.columns
+    ]
 
-    Lea `data/ventas.csv.gz` sin modificar sus valores. Para trabajar con los
-    encabezados, normalícelos: páselos a minúsculas, elimine los espacios al
-    inicio y al final (y cualquier marca BOM) y reemplace los espacios
-    internos por `_`. Las columnas requeridas son `supplier_id`, `supplier`,
-    `country`, `city`, `purchase_date`, `amount`, `discount`, `weight`,
-    `units`, `unit_price` y `contact_email`.
+    columnas_archivo = set(df.columns)
+    requeridas = set(COLUMNAS_REQUERIDAS)
 
-    Escriba el reporte en `submission/data_quality_report.json` con estas
-    claves:
+    faltantes = {
+        columna: int(
+            df[columna].astype(str).str.strip().str.upper().isin(["", "N/A"]).sum()
+        )
+        for columna in df.columns
+        if columna in requeridas
+    }
+    for columna in COLUMNAS_REQUERIDAS:
+        faltantes.setdefault(columna, 0)
 
-    - `row_count`: cantidad de filas de datos.
-    - `column_count`: cantidad de columnas.
-    - `missing_required_columns`: lista ordenada de columnas requeridas que no
-      están en el archivo.
-    - `unexpected_columns`: lista ordenada de columnas del archivo que no son
-      requeridas.
-    - `duplicate_row_count`: cantidad de filas idénticas a una fila anterior.
-    - `duplicate_supplier_id_row_count`: cantidad de filas cuyo `supplier_id`
-      aparece más de una vez (cuente todas esas filas, no solo las
-      repetidas).
-    - `missing_value_count_by_column`: diccionario con la cantidad de valores
-      faltantes de cada columna. Considere faltantes las celdas vacías y las
-      que contienen `N/A`.
-    - `invalid_email_count`: cantidad de valores de `contact_email` que no
-      tienen la forma `usuario@dominio.extension`.
-    - `invalid_unit_count`: cantidad de valores numéricos de `units` que no son
-      enteros positivos. Los valores faltantes no se cuentan aquí.
-    - `country_values`: lista ordenada de los valores distintos de `country`,
-      escritos exactamente como aparecen en el archivo.
+    supplier_id = df["supplier_id"].astype(str).str.strip()
+    duplicados_id = supplier_id.ne("") & supplier_id.duplicated(keep=False)
 
-    La función también debe retornar el reporte como un diccionario.
+    correos = df["contact_email"].astype(str).str.strip()
+    validos = correos.str.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", na=False)
 
-    Ejemplo del formato del reporte:
+    unidades = pd.to_numeric(df["units"].replace({"": pd.NA, "N/A": pd.NA}), errors="coerce")
+    unidades_invalidas = unidades.notna() & ((unidades <= 0) | (unidades % 1 != 0))
 
-        {
-          "row_count": 103,
-          "column_count": 11,
-          "missing_required_columns": [],
-          ...
-          "country_values": [" Colombia ", "CO", ...]
-        }
-    """
+    reporte = {
+        "row_count": int(len(df)),
+        "column_count": int(len(df.columns)),
+        "missing_required_columns": sorted(requeridas - columnas_archivo),
+        "unexpected_columns": sorted(columnas_archivo - requeridas),
+        "duplicate_row_count": int(df.duplicated().sum()),
+        "duplicate_supplier_id_row_count": int(duplicados_id.sum()),
+        "missing_value_count_by_column": {
+            columna: faltantes[columna] for columna in COLUMNAS_REQUERIDAS
+        },
+        "invalid_email_count": int((~validos).sum()),
+        "invalid_unit_count": int(unidades_invalidas.sum()),
+        "country_values": sorted(df["country"].unique().tolist()),
+    }
 
-    raise NotImplementedError
+    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_FILE.write_text(
+        json.dumps(reporte, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    return reporte
